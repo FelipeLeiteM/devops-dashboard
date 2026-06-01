@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Ambiente virtual
+venv/
+.venv/
+env/
+
+# Variáveis de ambiente (NUNCA commitar!)
+.env
+
+# Logs gerados
+logs/
+*.log
+
+# Backups gerados
+backups/
+
+# Docker
+.dockerignore
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# PID files
+*.pid
+app.pid

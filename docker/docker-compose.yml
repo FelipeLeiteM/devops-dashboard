@@ -1,0 +1,42 @@
+# =============================================================
+# docker-compose.yml - Orquestração local com Docker Compose
+# =============================================================
+
+version: "3.8"
+
+services:
+
+  # Serviço principal: nossa aplicação
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: devops-dashboard
+    ports:
+      - "5000:5000"        # mapeia porta do host → container
+    environment:
+      - APP_PORT=5000
+      - APP_DEBUG=false
+      - LOG_LEVEL=INFO
+      - APP_VERSION=1.0.0
+    volumes:
+      - logs_volume:/app/logs   # persiste logs entre restarts
+    restart: unless-stopped     # reinicia automaticamente se cair
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - devops-network
+
+# Volumes persistentes
+volumes:
+  logs_volume:
+    driver: local
+
+# Rede interna dos containers
+networks:
+  devops-network:
+    driver: bridge

@@ -1,0 +1,106 @@
+# =============================================================
+# deployment.yml - Configuração Kubernetes
+# Define como a aplicação roda no cluster Kubernetes
+# =============================================================
+
+# --- DEPLOYMENT: gerencia os pods da aplicação ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-dashboard
+  labels:
+    app: devops-dashboard
+    version: "1.0.0"
+spec:
+  replicas: 2              # Mantém 2 instâncias (alta disponibilidade)
+  selector:
+    matchLabels:
+      app: devops-dashboard
+  strategy:
+    type: RollingUpdate    # Atualiza sem downtime
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: devops-dashboard
+    spec:
+      containers:
+        - name: devops-dashboard
+          image: devops-dashboard:1.0.0
+          ports:
+            - containerPort: 5000
+          env:
+            - name: APP_PORT
+              value: "5000"
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: devops-config
+                  key: LOG_LEVEL
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+          livenessProbe:       # Verifica se o container está vivo
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:      # Verifica se o container está pronto para receber tráfego
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+---
+# --- SERVICE: expõe a aplicação para acesso externo ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devops-dashboard-service
+spec:
+  selector:
+    app: devops-dashboard
+  ports:
+    - protocol: TCP
+      port: 80           # Porta externa
+      targetPort: 5000   # Porta do container
+  type: LoadBalancer     # Distribui carga entre os pods
+
+---
+# --- CONFIGMAP: configurações da aplicação (separado do código) ---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: devops-config
+data:
+  LOG_LEVEL: "INFO"
+  APP_VERSION: "1.0.0"
+
+---
+# --- HORIZONTALPODAUTOSCALER: escala automaticamente conforme carga ---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: devops-dashboard-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: devops-dashboard
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
